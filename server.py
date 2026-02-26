@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""
+TCP/UDP echo server boilerplate.
+"""
+
+import argparse
+import json
+import time
+import socket
+import threading
+
+##### Suggested helper functions; feel free to modify as needed. #####
+def now_wall() -> float:
+    return time.time()
+
+
+def now_mono() -> float:
+    return time.monotonic()
+
+
+def log_event(fp, event: dict):
+    fp.write(json.dumps(event, sort_keys=True) + "\n")
+    fp.flush()
+
+def handle_tcp_client(client_socket: socket, client_info: tuple, num_of_messages: int, payload_bytes: int) -> None:
+    """
+    Handles TCP client
+
+    First extracts bytes and then echos back to the client before killing thread
+    """
+    
+    
+    pass
+
+def handle_udp_client(data: bytes, client_info: tuple) -> None:
+    pass
+
+
+##### Required functions to implement. Do not change signatures. #####
+def run_tcp_server(bind: str, port: int, log_path: str,
+                   payload_bytes: int, requests: int, clients: int) -> None:
+    """Run the TCP server benchmark."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_socket:
+        
+        server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server_socket.bind((bind, port))
+        server_socket.listen(clients)
+
+        print(f'The server is now ready for incoming TCP connections and is listening on port {port}')
+
+        while True:
+            conn, addr = server_socket.accept()
+
+            server_thread = threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes))
+            server_thread.start()
+
+            print(f'Handling TCP client on {addr}')
+
+
+
+def run_udp_server(bind: str, port: int, log_path: str,
+                   payload_bytes: int, requests: int, clients: int) -> None:
+    """Run the UDP server benchmark."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server_socket:
+        server_socket.bind((bind, port))
+        
+        print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
+
+        while True:
+            data, addr = server_socket.recvfrom(payload_bytes)
+
+            server_thread = threading.Thread(target=handle_udp_client, args=(data, addr))
+            server_thread.start()
+
+            print(f'Handling UDP client on {addr}')
+
+
+def parse_args() -> argparse.Namespace:
+    """Parse CLI args.
+
+    Required flags:
+    - --proto tcp|udp
+    - --bind
+    - --port
+    - --payload-bytes
+    - --requests
+    - --clients
+    - --log
+    """
+    p = argparse.ArgumentParser(description="TCP/UDP echo server for benchmarking")
+    p.add_argument("--proto", choices=["tcp", "udp"], required=True)
+    p.add_argument("--bind", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=5001)
+    p.add_argument("--payload-bytes", type=int, default=1)
+    p.add_argument("--requests", type=int, default=1)
+    p.add_argument("--clients", type=int, default=1)
+    p.add_argument("--log", required=True)
+    return p.parse_args()
+
+
+def main() -> None:
+    """Entry point."""
+    args = parse_args()
+    args_dict = vars(args)
+
+    if args_dict['--proto'] == 'tcp':
+        run_tcp_server(args_dict['--bind'], 
+                       args_dict['--port'], 
+                       args_dict['--log'], 
+                       args_dict['--payload-bytes'], 
+                       args_dict['--requests'], 
+                       args_dict['--clients']
+                       )
+    else:
+           run_udp_server(args_dict['--bind'], 
+                       args_dict['--port'], 
+                       args_dict['--log'], 
+                       args_dict['--payload-bytes'], 
+                       args_dict['--requests'], 
+                       args_dict['--clients']
+                       )
+
+
+
+if __name__ == "__main__":
+    main()
