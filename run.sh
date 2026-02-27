@@ -1,0 +1,1 @@
+cat server_setup.txt | ./generate_metrics.sh
