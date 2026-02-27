@@ -22,18 +22,48 @@ def log_event(fp, event: dict):
     fp.write(json.dumps(event, sort_keys=True) + "\n")
     fp.flush()
 
-def handle_tcp_client(client_socket: socket, client_info: tuple, num_of_messages: int, payload_bytes: int) -> None:
+def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, payload_bytes: int) -> None:
     """
     Handles TCP client
 
-    First extracts bytes and then echos back to the client before killing thread
+    First extracts bytes and then echos back to the client num_of_messages times before killing thread
     """
-    
-    
-    pass
 
-def handle_udp_client(data: bytes, client_info: tuple) -> None:
-    pass
+    with client_socket:
+        
+        client_connection_attempts = 0
+
+        while client_connection_attempts < num_of_messages:
+
+            data = client_socket.recv_exact(payload_bytes)
+
+            # Look into why this can happen
+            if not data: 
+                return
+            
+
+            print(f'Received, from client {client_info} message: {data.decode()}')
+
+            client_socket.sendall(data)
+
+            print(f'Echoed message back to client {client_info}')
+
+            num_of_messages += 1
+
+
+def handle_udp_client(server_socket: socket, data: bytes, client_info) -> None:
+    """
+    Handle UDP client
+
+    Only handles sending of data back to the UDP client via the original server socket
+    
+    """
+
+    print(f'Received, from client {client_info} message: {data.decode()}')
+
+    server_socket.sendto(data, client_info)
+
+    print(f'Echoed message back to client {client_info}')
 
 
 ##### Required functions to implement. Do not change signatures. #####
@@ -103,21 +133,21 @@ def main() -> None:
     args = parse_args()
     args_dict = vars(args)
 
-    if args_dict['--proto'] == 'tcp':
-        run_tcp_server(args_dict['--bind'], 
-                       args_dict['--port'], 
-                       args_dict['--log'], 
-                       args_dict['--payload-bytes'], 
-                       args_dict['--requests'], 
-                       args_dict['--clients']
+    if args_dict['proto'] == 'tcp':
+        run_tcp_server(args_dict['bind'], 
+                       args_dict['port'], 
+                       args_dict['log'], 
+                       args_dict['payload_bytes'], 
+                       args_dict['requests'], 
+                       args_dict['clients']
                        )
     else:
-           run_udp_server(args_dict['--bind'], 
-                       args_dict['--port'], 
-                       args_dict['--log'], 
-                       args_dict['--payload-bytes'], 
-                       args_dict['--requests'], 
-                       args_dict['--clients']
+           run_udp_server(args_dict['bind'], 
+                       args_dict['port'], 
+                       args_dict['log'], 
+                       args_dict['payload_bytes'], 
+                       args_dict['requests'], 
+                       args_dict['clients']
                        )
 
 
