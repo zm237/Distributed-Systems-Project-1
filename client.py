@@ -21,7 +21,7 @@ def log_event(fp, event: dict):
     fp.write(json.dumps(event, sort_keys=True) + "\n")
     fp.flush()
 
-def recv_all(socket: socket, payload_size: int) -> bytearray:
+def recv_exact(socket: socket, payload_size: int) -> bytearray:
 
     bytes_left: int = payload_size
 
@@ -31,7 +31,7 @@ def recv_all(socket: socket, payload_size: int) -> bytearray:
 
         data = socket.recv(bytes_left)
 
-        buffer.append(data)
+        buffer.extend(data)
 
         bytes_left -= len(data)
 
@@ -52,9 +52,9 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
             client_socket.sendall(byte_buffer)
 
-            data = recv_all(client_socket, payload_bytes)
+            data = recv_exact(client_socket, payload_bytes)
 
-            print(f'From {host + port}, received echoed data of size {len(data)}')
+            print(f'From {host} on port {port}, received echoed data of size {len(data)}')
 
             num_of_accepted_messages += 1
 
@@ -87,9 +87,15 @@ def run_tcp_client(host: str, port: int, log_path: str,
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
-        executor.map(handle_tcp_server_connection, [host, port, payload_bytes, requests] * clients)
-
+        futures = [
+            executor.submit(handle_tcp_server_connection, host, port, payload_bytes, requests)
+            for _ in range(clients)
+        ]
+        
         print(f'Created thread client to participate with server {host} on port {port}')
+
+        concurrent.futures.wait(futures)
+
             
         
 def run_udp_client(host: str, port: int, log_path: str,
@@ -98,9 +104,16 @@ def run_udp_client(host: str, port: int, log_path: str,
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
-        executor.map(handle_udp_server_connection, [host, port, payload_bytes, requests] * clients)
+        futures = [
+            executor.submit(handle_udp_server_connection, host, port, payload_bytes, requests)
+            for _ in range(clients)
+        ]
 
         print(f'Created thread client to participate with server {host} on port {port}')
+
+        concurrent.futures.wait(futures)
+
+        
 
 
 def parse_args() -> argparse.Namespace:
