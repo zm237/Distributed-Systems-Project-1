@@ -85,8 +85,9 @@ def run_tcp_client(host: str, port: int, log_path: str,
     
 
     for i in range(clients):
-        threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests)).start()
-        
+        worker = threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests))
+        worker.start()
+
     print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
 
 
@@ -98,7 +99,8 @@ def run_udp_client(host: str, port: int, log_path: str,
     
 
     for i in range(clients):
-        threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests)).start()
+        worker = threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests))
+        worker.start()
 
     print(f'Created UDP {clients} thread client(s) to participate with server {host} on port {port}')
 

@@ -98,7 +98,8 @@ def run_tcp_server(bind: str, port: int, log_path: str,
         while True:
             conn, addr = server_socket.accept()
 
-            threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes)).start()
+            worker = threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes))
+            worker.start()
 
             print(f'Handling TCP client {addr}')
 
@@ -115,7 +116,8 @@ def run_udp_server(bind: str, port: int, log_path: str,
         while True:
             data, addr = server_socket.recvfrom(payload_bytes)
 
-            threading.Thread(target=handle_udp_client, args=(server_socket, data, addr)).start()
+            worker = threading.Thread(target=handle_udp_client, args=(server_socket, data, addr))
+            worker.start()
 
             print(f'Handling UDP client {addr}')
 
