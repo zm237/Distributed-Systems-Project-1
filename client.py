@@ -6,7 +6,6 @@ import argparse
 import json
 import threading
 import time
-import concurrent.futures
 import socket
 
 BUFFER_SIZE = 20000
@@ -65,10 +64,6 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
                                  requests: int) -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client_socket:
-        # Increase socket buffers to handle large datagrams and reduce packet loss
-        client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024 * 1024)  # 1MB receive buffer
-        client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1024 * 1024)  # 1MB send buffer
-        
         echos_received = 0
 
         while echos_received < requests:
