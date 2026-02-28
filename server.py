@@ -113,7 +113,7 @@ def run_udp_server(bind: str, port: int, log_path: str,
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
 
         while True:
-            data, addr = server_socket.recvfrom(BUFFER_SIZE)
+            data, addr = server_socket.recvfrom(payload_bytes)
 
             print(f'Handling UDP client {addr}')
 
