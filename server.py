@@ -94,14 +94,13 @@ def run_tcp_server(bind: str, port: int, log_path: str,
 
         print(f'The server is now ready for incoming TCP connections and is listening on port {port}\n')
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
-            
-            while True:
-                conn, addr = server_socket.accept()
 
-                executor.submit(handle_tcp_client, conn, addr, requests, payload_bytes)
+        while True:
+            conn, addr = server_socket.accept()
 
-                print(f'Handling TCP client {addr}')
+            threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes)).start()
+
+            print(f'Handling TCP client {addr}')
 
 
 
