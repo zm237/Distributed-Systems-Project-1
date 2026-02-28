@@ -95,12 +95,12 @@ def run_tcp_client(host: str, port: int, log_path: str,
     for worker in workers:
         worker.start()
 
+    print(f'Created {clients} TCP thread client(s) to participate with server {host} on port {port}')
+
     for worker in workers:
         worker.join()
-    
-    print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
 
-
+    print(f'All TCP client threads have completed their requests to server {host} on port {port}')
             
         
 def run_udp_client(host: str, port: int, log_path: str,
@@ -112,11 +112,13 @@ def run_udp_client(host: str, port: int, log_path: str,
         worker = threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests))
         worker.start()
 
+    print(f'Created {clients} UDP thread client(s) to participate with server {host} on port {port}')
+
     for worker in threading.enumerate():
         if worker != threading.current_thread():
             worker.join()
 
-    print(f'Created UDP {clients} thread client(s) to participate with server {host} on port {port}')
+    print(f'All UDP client threads have completed their requests to server {host} on port {port}')
 
         
 
