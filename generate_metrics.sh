@@ -26,7 +26,7 @@ done
 
 printf "Server for tcp/udp server chosen: %s" "$SERVER_SERVER\n"
 
-printf " Please enter the ilab server that you would like to connect to for your tcp/udp client(s)\n"
+printf "Please enter the ilab server that you would like to connect to for your tcp/udp client(s)\n"
 printf "e.g. ilab, java, kill\n\n"
 
 read CLIENT_SERVER

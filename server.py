@@ -7,7 +7,7 @@ import argparse
 import json
 import time
 import socket
-import threading
+import concurrent.futures
 
 ##### Suggested helper functions; feel free to modify as needed. #####
 def now_wall() -> float:
@@ -78,13 +78,14 @@ def run_tcp_server(bind: str, port: int, log_path: str,
 
         print(f'The server is now ready for incoming TCP connections and is listening on port {port}')
 
-        while True:
-            conn, addr = server_socket.accept()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
+            
+            while True:
+                conn, addr = server_socket.accept()
 
-            server_thread = threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes))
-            server_thread.start()
+                executor.submit(handle_tcp_client, (conn, addr, requests, payload_bytes))
 
-            print(f'Handling TCP client on {addr}')
+                print(f'Handling TCP client on {addr}')
 
 
 
@@ -96,13 +97,14 @@ def run_udp_server(bind: str, port: int, log_path: str,
         
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
 
-        while True:
-            data, addr = server_socket.recvfrom(payload_bytes)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
-            server_thread = threading.Thread(target=handle_udp_client, args=(data, addr))
-            server_thread.start()
+            while True:
+                data, addr = server_socket.recvfrom(payload_bytes)
 
-            print(f'Handling UDP client on {addr}')
+                executor.submit(handle_udp_client, (data, addr))
+
+                print(f'Handling UDP client on {addr}')
 
 
 def parse_args() -> argparse.Namespace:

@@ -5,6 +5,8 @@ TCP/UDP echo client boilerplate.
 import argparse
 import json
 import time
+import concurrent.futures
+import socket
 
 ##### Suggested helper functions; feel free to modify as needed. #####
 def now_wall() -> float:
@@ -19,17 +21,82 @@ def log_event(fp, event: dict):
     fp.write(json.dumps(event, sort_keys=True) + "\n")
     fp.flush()
 
+def recv_all(socket: socket, payload_size: int) -> bytearray:
+
+    bytes_left: int = payload_size
+
+    buffer = bytearray(payload_size)
+
+    while bytes_left > 0:
+
+        data = socket.recv(bytes_left)
+
+        buffer.append(data)
+
+        bytes_left -= len(data)
+
+    return buffer        
+
+
+def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
+                                 requests: int) -> None:
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client_socket:
+        client_socket.connect((host, port))
+        
+        num_of_accepted_messages = 0
+
+        while num_of_accepted_messages < requests:
+            
+            byte_buffer = bytearray(payload_bytes)
+
+            client_socket.sendall(byte_buffer)
+
+            data = recv_all(client_socket, payload_bytes)
+
+            print(f'From {host + port}, received echoed data of size {len(data)}')
+
+            num_of_accepted_messages += 1
+
+
+def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
+                                 requests: int) -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client_socket:
+        
+        echos_received = 0
+
+        while echos_received < requests:
+
+            buffer = bytearray(payload_bytes)
+
+            client_socket.sendto(buffer, (host, port))
+        
+            data, addr = client_socket.recvfrom(payload_bytes)
+
+            print(f'From {addr}, received echoed data of size {len(data)}')
+
+            echos_received += 1
+
+
+
+
 ##### Required functions to implement. Do not change signatures. #####
 def run_tcp_client(host: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the TCP client benchmark."""
-    pass
+    
+    with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
-
+        executor.map(handle_tcp_server_connection, [host, port, payload_bytes, requests] * clients)
+            
+        
 def run_udp_client(host: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the UDP client benchmark."""
-    pass
+    
+    with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
+
+        executor.map(handle_udp_server_connection, [host, port, payload_bytes, requests] * clients)
 
 
 def parse_args() -> argparse.Namespace:
@@ -58,7 +125,27 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     """Entry point."""
     args = parse_args()
-    pass
+    args_dict = vars(args)
+
+    if args_dict['proto'] == 'tcp':
+        run_tcp_client(args_dict['bind'], 
+                       args_dict['port'], 
+                       args_dict['log'], 
+                       args_dict['payload_bytes'], 
+                       args_dict['requests'], 
+                       args_dict['clients']
+                       )
+    else:
+           run_udp_client(args_dict['bind'], 
+                       args_dict['port'], 
+                       args_dict['log'], 
+                       args_dict['payload_bytes'], 
+                       args_dict['requests'], 
+                       args_dict['clients']
+                       )
+
+
+
 
 
 if __name__ == "__main__":
