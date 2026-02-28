@@ -111,15 +111,19 @@ def run_udp_client(host: str, port: int, log_path: str,
     """Run the UDP client benchmark."""
     
 
-    for i in range(clients):
+    workers = []
+
+    for _ in range(clients):
         worker = threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests))
+        workers.append(worker)
+
+    for worker in workers:
         worker.start()
 
     print(f'Created {clients} UDP thread client(s) to participate with server {host} on port {port}')
 
-    for worker in threading.enumerate():
-        if worker != threading.current_thread():
-            worker.join()
+    for worker in workers:
+        worker.join()
 
     print(f'All UDP client threads have completed their requests to server {host} on port {port}')
 
