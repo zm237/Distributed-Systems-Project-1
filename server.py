@@ -10,7 +10,7 @@ import time
 import socket
 import concurrent.futures
 
-BUFFER_SIZE = 65536
+BUFFER_SIZE = 20000
 
 ##### Suggested helper functions; feel free to modify as needed. #####
 def now_wall() -> float:
