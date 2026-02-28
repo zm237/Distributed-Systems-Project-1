@@ -128,7 +128,7 @@ def main() -> None:
     args_dict = vars(args)
 
     if args_dict['proto'] == 'tcp':
-        run_tcp_client(args_dict['bind'], 
+        run_tcp_client(args_dict['host'], 
                        args_dict['port'], 
                        args_dict['log'], 
                        args_dict['payload_bytes'], 
@@ -136,16 +136,13 @@ def main() -> None:
                        args_dict['clients']
                        )
     else:
-           run_udp_client(args_dict['bind'], 
+           run_udp_client(args_dict['host'], 
                        args_dict['port'], 
                        args_dict['log'], 
                        args_dict['payload_bytes'], 
                        args_dict['requests'], 
                        args_dict['clients']
                        )
-
-
-
 
 
 if __name__ == "__main__":
