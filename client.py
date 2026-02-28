@@ -43,8 +43,17 @@ def recv_exact(socket: socket, payload_size: int) -> bytearray:
 def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
                                  requests: int) -> None:
 
+    time_started = time.monotonic()
+
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client_socket:
         client_socket.connect((host, port))
+
+        log_event(log, 
+                  {
+                        'event': 'server_connection_established',
+                        'protocol': 'TCP',
+                        'time-taken': time.monotonic() - time_started,
+                  })
         
         num_of_accepted_messages = 0
 
@@ -63,18 +72,41 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
 def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
                                  requests: int) -> None:
+    
+    time_started = time.monotonic()
+
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client_socket:
+        
         echos_received = 0
 
         while echos_received < requests:
-
             buffer = bytes(payload_bytes)
+
+            send_time = time.monotonic()
 
             client_socket.sendto(buffer, (host, port))
 
             print(f'Sent UDP message to server {host} on port {port} of size {len(buffer)} bytes')
         
             data, addr = client_socket.recvfrom(payload_bytes)
+
+            log_event(log, 
+                        {
+                                'event': 'latency_measured',
+                                'protocol': 'UDP',
+                                'time-taken': time.monotonic() - send_time,
+                                'payload-size': payload_bytes,
+                        })
+
+            # Similar metric to three-way handshake
+            if echos_received == 0:
+
+                 log_event(log, 
+                  {
+                        'event': 'server_connection_established',
+                        'protocol': 'UDP',
+                        'time-taken': time.monotonic() - time_started,
+                  })
 
             print(f'Request {echos_received + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
@@ -90,7 +122,8 @@ def run_tcp_client(host: str, port: int, log_path: str,
     for i in range(clients):
         worker = threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests))
         workers.append(worker)
-
+    
+    job_start_time = time.monotonic()
 
     for worker in workers:
         worker.start()
@@ -101,7 +134,17 @@ def run_tcp_client(host: str, port: int, log_path: str,
         worker.join()
 
     print(f'All TCP client threads have completed their requests to server {host} on port {port}')
-            
+
+    log_event(log_path, 
+                  {
+                        'event': 'job_completed',
+                        'protocol': 'TCP',
+                        'time-taken': time.monotonic() - job_start_time,
+                        'num_of_clients': clients,
+                        'num_of_requests': requests,
+                        'payload_bytes': payload_bytes,
+                  })
+
         
 def run_udp_client(host: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
@@ -114,6 +157,8 @@ def run_udp_client(host: str, port: int, log_path: str,
         worker = threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests))
         workers.append(worker)
 
+    job_start_time = time.monotonic()
+
     for worker in workers:
         worker.start()
 
@@ -124,8 +169,15 @@ def run_udp_client(host: str, port: int, log_path: str,
 
     print(f'All UDP client threads have completed their requests to server {host} on port {port}')
 
-        
-
+    log_event(log_path, 
+                  {
+                        'event': 'job_completed',
+                        'protocol': 'UDP',
+                        'time-taken': time.monotonic() - job_start_time,
+                        'num_of_clients': clients,
+                        'num_of_requests': requests,
+                        'payload_bytes': payload_bytes,
+                  })
 
 def parse_args() -> argparse.Namespace:
     """Parse CLI args.
@@ -154,6 +206,10 @@ def main() -> None:
     """Entry point."""
     args = parse_args()
     args_dict = vars(args)
+
+    global log
+    log = args_dict['log']
+    
 
     if args_dict['proto'] == 'tcp':
         run_tcp_client(args_dict['host'], 
