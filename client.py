@@ -53,7 +53,7 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
             client_socket.sendall(byte_buffer)
 
-            data = recv_exact(client_socket, payload_bytes)
+            data = socket.recv(client_socket, payload_bytes)
 
             print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
