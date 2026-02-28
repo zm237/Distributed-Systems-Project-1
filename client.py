@@ -4,6 +4,7 @@ TCP/UDP echo client boilerplate.
 """
 import argparse
 import json
+import threading
 import time
 import concurrent.futures
 import socket
@@ -82,16 +83,12 @@ def run_tcp_client(host: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the TCP client benchmark."""
     
-    with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
-        futures = [
-            executor.submit(handle_tcp_server_connection, host, port, payload_bytes, requests)
-            for _ in range(clients)
-        ]
+    for i in range(clients):
+        threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests)).start()
         
-        print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
+    print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
 
-        concurrent.futures.wait(futures)
 
             
         
@@ -99,16 +96,11 @@ def run_udp_client(host: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the UDP client benchmark."""
     
-    with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
-        futures = [
-            executor.submit(handle_udp_server_connection, host, port, payload_bytes, requests)
-            for _ in range(clients)
-        ]
+    for i in range(clients):
+        threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests)).start()
 
-        print(f'Created UDP {clients} thread client(s) to participate with server {host} on port {port}')
-
-        concurrent.futures.wait(futures)
+    print(f'Created UDP {clients} thread client(s) to participate with server {host} on port {port}')
 
         
 
