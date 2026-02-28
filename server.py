@@ -41,7 +41,7 @@ def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, 
             if not data: 
                 return
             
-            print(f'Received, from client {client_info} message: {data.decode()}')
+            print(f'Received from client {client_info}, message: {len(data)} bytes')
 
             client_socket.sendall(data)
 
@@ -58,7 +58,7 @@ def handle_udp_client(server_socket: socket, data: bytes, client_info) -> None:
     
     """
 
-    print(f'Received, from client {client_info} message: {data.decode()}')
+    print(f'Received, from client {client_info} message: {len(data)} bytes')
 
     server_socket.sendto(data, client_info)
 
