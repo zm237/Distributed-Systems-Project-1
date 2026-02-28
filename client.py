@@ -68,8 +68,6 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
         # Increase socket buffers to handle large datagrams and reduce packet loss
         client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024 * 1024)  # 1MB receive buffer
         client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1024 * 1024)  # 1MB send buffer
-        # Set timeout to detect packet loss instead of hanging forever
-        client_socket.settimeout(5.0)
         
         echos_received = 0
 
@@ -79,7 +77,7 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
 
             client_socket.sendto(buffer, (host, port))
         
-            data, addr = client_socket.recvfrom(BUFFER_SIZE)
+            data, addr = client_socket.recvfrom(payload_bytes)
 
             print(f'Request {echos_received + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
