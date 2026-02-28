@@ -88,6 +88,8 @@ def run_tcp_client(host: str, port: int, log_path: str,
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
         executor.map(handle_tcp_server_connection, [host, port, payload_bytes, requests] * clients)
+
+        print(f'Created thread client to participate with server {host + port}')
             
         
 def run_udp_client(host: str, port: int, log_path: str,
@@ -97,6 +99,8 @@ def run_udp_client(host: str, port: int, log_path: str,
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
 
         executor.map(handle_udp_server_connection, [host, port, payload_bytes, requests] * clients)
+
+        print(f'Created thread client to participate with server {host + port}')
 
 
 def parse_args() -> argparse.Namespace:
