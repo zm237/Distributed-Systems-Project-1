@@ -22,6 +22,22 @@ def log_event(fp, event: dict):
     fp.write(json.dumps(event, sort_keys=True) + "\n")
     fp.flush()
 
+def recv_exact(socket: socket, payload_size: int) -> bytearray:
+
+    bytes_left: int = payload_size
+
+    buffer = bytearray(0)
+
+    while bytes_left > 0:
+
+        data = socket.recv(bytes_left)
+
+        buffer.extend(data)
+
+        bytes_left -= len(data)
+
+    return buffer       
+
 def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, payload_bytes: int) -> None:
     """
     Handles TCP client
@@ -35,7 +51,7 @@ def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, 
 
         while client_connection_attempts < num_of_messages:
 
-            data = client_socket.recv(payload_bytes)
+            data = recv_exact(client_socket, payload_bytes)
 
             # Look into why this can happen
             if not data: 
