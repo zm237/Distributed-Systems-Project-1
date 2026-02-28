@@ -107,6 +107,10 @@ def run_udp_server(bind: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the UDP server benchmark."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server_socket:
+        # Increase socket buffers to handle large datagrams and reduce packet loss
+        server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024 * 1024)  # 1MB receive buffer
+        server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1024 * 1024)  # 1MB send buffer
+        
         server_socket.bind((bind, port))
         
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')

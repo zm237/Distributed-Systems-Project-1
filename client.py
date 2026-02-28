@@ -65,6 +65,11 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
                                  requests: int) -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client_socket:
+        # Increase socket buffers to handle large datagrams and reduce packet loss
+        client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024 * 1024)  # 1MB receive buffer
+        client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1024 * 1024)  # 1MB send buffer
+        # Set timeout to detect packet loss instead of hanging forever
+        client_socket.settimeout(5.0)
         
         echos_received = 0
 
