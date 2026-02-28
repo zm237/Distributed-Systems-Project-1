@@ -45,7 +45,7 @@ def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, 
 
             client_socket.sendall(data)
 
-            print(f'Echoed message back to client {client_info}')
+            print(f'Echoed TCP message back to client {client_info} of size {len(data)} bytes')
 
             client_connection_attempts += 1
 
@@ -58,11 +58,11 @@ def handle_udp_client(server_socket: socket, data: bytes, client_info) -> None:
     
     """
 
-    print(f'Received, from client {client_info} message: {len(data)} bytes')
+    print(f'Received from client {client_info}, message: {len(data)} bytes')
 
     server_socket.sendto(data, client_info)
 
-    print(f'Echoed message back to client {client_info}')
+    print(f'Echoed UDP message back to client {client_info} of size {len(data)} bytes')
 
 
 ##### Required functions to implement. Do not change signatures. #####
@@ -75,7 +75,7 @@ def run_tcp_server(bind: str, port: int, log_path: str,
         server_socket.bind((bind, port))
         server_socket.listen(clients)
 
-        print(f'The server is now ready for incoming TCP connections and is listening on port {port}')
+        print(f'The server is now ready for incoming TCP connections and is listening on port {port}\n')
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
             
@@ -84,7 +84,7 @@ def run_tcp_server(bind: str, port: int, log_path: str,
 
                 executor.submit(handle_tcp_client, conn, addr, requests, payload_bytes)
 
-                print(f'Handling TCP client on {addr}')
+                print(f'Handling TCP client {addr}')
 
 
 
@@ -103,7 +103,7 @@ def run_udp_server(bind: str, port: int, log_path: str,
 
                 executor.submit(handle_udp_client, server_socket, data, addr)
 
-                print(f'Handling UDP client on {addr}')
+                print(f'Handling UDP client {addr}')
 
 
 def parse_args() -> argparse.Namespace:

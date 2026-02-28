@@ -25,7 +25,7 @@ def recv_exact(socket: socket, payload_size: int) -> bytearray:
 
     bytes_left: int = payload_size
 
-    buffer = bytearray(payload_size)
+    buffer = bytearray(0)
 
     while bytes_left > 0:
 
@@ -54,7 +54,7 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
             data = recv_exact(client_socket, payload_bytes)
 
-            print(f'From {host} on port {port}, received echoed data of size {len(data)}')
+            print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
             num_of_accepted_messages += 1
 
@@ -73,12 +73,9 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
         
             data, addr = client_socket.recvfrom(payload_bytes)
 
-            print(f'From {addr}, received echoed data of size {len(data)}')
+            print(f'Request {echos_received + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
             echos_received += 1
-
-
-
 
 ##### Required functions to implement. Do not change signatures. #####
 def run_tcp_client(host: str, port: int, log_path: str,
@@ -92,7 +89,7 @@ def run_tcp_client(host: str, port: int, log_path: str,
             for _ in range(clients)
         ]
         
-        print(f'Created thread client to participate with server {host} on port {port}')
+        print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
 
         concurrent.futures.wait(futures)
 
@@ -109,7 +106,7 @@ def run_udp_client(host: str, port: int, log_path: str,
             for _ in range(clients)
         ]
 
-        print(f'Created thread client to participate with server {host} on port {port}')
+        print(f'Created UDP {clients} thread client(s) to participate with server {host} on port {port}')
 
         concurrent.futures.wait(futures)
 
