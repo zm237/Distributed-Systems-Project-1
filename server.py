@@ -55,10 +55,6 @@ def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, 
         while client_connection_attempts < num_of_messages:
 
             data = recv_exact(client_socket, payload_bytes)
-
-            # Look into why this can happen
-            if not data: 
-                return
             
             print(f'Received from client {client_info}, message: {len(data)} bytes')
 
