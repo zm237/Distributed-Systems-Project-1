@@ -25,7 +25,7 @@ def log_event(fp, event: dict):
     fp.write(json.dumps(event, sort_keys=True) + "\n")
     fp.flush()
 
-def recv_exact(socket: socket, payload_size: int) -> bytearray:
+def recv_exact(socket: socket, payload_size: int, udp: bool = False) -> bytearray:
 
     bytes_left: int = payload_size
 
