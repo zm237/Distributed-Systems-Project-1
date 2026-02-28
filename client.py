@@ -90,6 +90,10 @@ def run_tcp_client(host: str, port: int, log_path: str,
         worker = threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests))
         worker.start()
 
+    for worker in threading.enumerate():
+        if worker != threading.current_thread():
+            worker.join()
+
     print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
 
 
