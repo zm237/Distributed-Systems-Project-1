@@ -5,6 +5,7 @@ TCP/UDP echo server boilerplate.
 
 import argparse
 import json
+import threading
 import time
 import socket
 import concurrent.futures
@@ -112,14 +113,12 @@ def run_udp_server(bind: str, port: int, log_path: str,
         
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as executor:
+        while True:
+            data, addr = server_socket.recvfrom(payload_bytes)
 
-            while True:
-                data, addr = server_socket.recvfrom(payload_bytes)
+            threading.Thread(target=handle_udp_client, args=(server_socket, data, addr)).start()
 
-                executor.submit(handle_udp_client, server_socket, data, addr)
-
-                print(f'Handling UDP client {addr}')
+            print(f'Handling UDP client {addr}')
 
 
 def parse_args() -> argparse.Namespace:
