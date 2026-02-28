@@ -118,10 +118,10 @@ def run_udp_server(bind: str, port: int, log_path: str,
         while True:
             data, addr = server_socket.recvfrom(BUFFER_SIZE)
 
-            worker = threading.Thread(target=handle_udp_client, args=(server_socket, data, addr))
-            worker.start()
-
             print(f'Handling UDP client {addr}')
+
+            handle_udp_client(server_socket, data, addr)
+            
 
 
 def parse_args() -> argparse.Namespace:
