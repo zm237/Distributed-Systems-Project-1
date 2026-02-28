@@ -68,9 +68,11 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
 
         while echos_received < requests:
 
-            buffer = bytearray(payload_bytes)
+            buffer = bytes(payload_bytes)
 
             client_socket.sendto(buffer, (host, port))
+
+            print(f'Sent UDP message to server {host} on port {port} of size {len(buffer)} bytes')
         
             data, addr = client_socket.recvfrom(payload_bytes)
 
