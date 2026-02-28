@@ -10,6 +10,8 @@ import time
 import socket
 import concurrent.futures
 
+BUFFER_SIZE = 65536
+
 ##### Suggested helper functions; feel free to modify as needed. #####
 def now_wall() -> float:
     return time.time()
@@ -114,7 +116,7 @@ def run_udp_server(bind: str, port: int, log_path: str,
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
 
         while True:
-            data, addr = server_socket.recvfrom(payload_bytes)
+            data, addr = server_socket.recvfrom(BUFFER_SIZE)
 
             worker = threading.Thread(target=handle_udp_client, args=(server_socket, data, addr))
             worker.start()

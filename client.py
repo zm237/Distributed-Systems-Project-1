@@ -9,6 +9,8 @@ import time
 import concurrent.futures
 import socket
 
+BUFFER_SIZE = 65536
+
 ##### Suggested helper functions; feel free to modify as needed. #####
 def now_wall() -> float:
     return time.time()
@@ -49,11 +51,11 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
         while num_of_accepted_messages < requests:
             
-            byte_buffer = bytearray(payload_bytes)
+            byte_buffer = bytearray(BUFFER_SIZE)
 
             client_socket.sendall(byte_buffer)
 
-            data = client_socket.recv(payload_bytes)
+            data = recv_exact(client_socket, payload_bytes)
 
             print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
@@ -68,7 +70,7 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
 
         while echos_received < requests:
 
-            buffer = bytearray(payload_bytes)
+            buffer = bytearray(BUFFER_SIZE)
 
             client_socket.sendto(buffer, (host, port))
         
