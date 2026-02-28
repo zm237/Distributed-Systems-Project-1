@@ -85,15 +85,19 @@ def run_tcp_client(host: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the TCP client benchmark."""
     
+    workers = []
 
     for i in range(clients):
         worker = threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests))
+        workers.append(worker)
+
+
+    for worker in workers:
         worker.start()
 
-    for worker in threading.enumerate():
-        if worker != threading.current_thread():
-            worker.join()
-
+    for worker in workers:
+        worker.join()
+    
     print(f'Created TCP {clients} thread client(s) to participate with server {host} on port {port}')
 
 
