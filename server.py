@@ -87,6 +87,7 @@ def run_tcp_server(bind: str, port: int, log_path: str,
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_socket:
         
         server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server_socket.settimeout(TIMEOUT)
         server_socket.bind((bind, port))
         server_socket.listen(clients)
 
@@ -94,10 +95,14 @@ def run_tcp_server(bind: str, port: int, log_path: str,
 
 
         while True:
-            conn, addr = server_socket.accept()
-
-            worker = threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes))
-            worker.start()
+            try:
+                conn, addr = server_socket.accept()
+            except socket.timeout:
+                print("Server is probably done accepting TCP clients, shutting down...")
+                break
+            else: 
+                worker = threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes))
+                worker.start()
 
             print(f'Handling TCP client {addr}')
 
@@ -108,12 +113,17 @@ def run_udp_server(bind: str, port: int, log_path: str,
     """Run the UDP server benchmark."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server_socket:
         server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server_socket.settimeout(TIMEOUT)
         server_socket.bind((bind, port))
         
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
 
         while True:
-            data, addr = server_socket.recvfrom(payload_bytes)
+            try:
+                data, addr = server_socket.recvfrom(payload_bytes)
+            except socket.timeout:
+                print("Server is probably done accepting UDP clients, shutting down...")
+                break
 
             print(f'Handling UDP client {addr}')
 
@@ -148,6 +158,9 @@ def main() -> None:
     """Entry point."""
     args = parse_args()
     args_dict = vars(args)
+
+    global TIMEOUT
+    TIMEOUT = 5 # seconds
 
     if args_dict['proto'] == 'tcp':
         run_tcp_server(args_dict['bind'], 

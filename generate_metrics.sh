@@ -42,23 +42,23 @@ printf "Server for tcp/udp clients(s) chosen: %s\n" "$CLIENT_SERVER"
 SERVER_SERVER_NAME="$SERVER_SERVER.cs.rutgers.edu"
 CLIENT_SERVER_NAME="$CLIENT_SERVER.cs.rutgers.edu"
 
+# Copy the server/client runner script to the local machine so that we can run it on the server
+
 printf "Connecting to server %s as user %s\n" "$SERVER_SERVER_NAME" "$USERNAME"
 
-sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "mkdir -p ~/python-tcp-edp/results && rm -f ~/python-tcp-edp/results/* && touch ~/python-tcp-edp/results/results.json" || printf "An error occured while trying to create server/client directory. Please try again\n" && exit
+# || printf "An error occured while trying to create server/client directory. Please try again\n" && exit
 
-sshpass -f .env scp -o StrictKeyChecking=no ./server.py "$USERNAME@$SERVER_SERVER_NAME:~/python-tcp-udp/server.py" || printf "An error occured trying to transfer the server file to the ilab. Please try again\n" && exit
-sshpass -f .env scp -o StrictKeyChecking=no ./client.py "$USERNAME@$SERVER_SERVER_NAME:~/python-tcp-udp/client.py" || printf "An error occured trying to transfer the client file to the ilab. Please try again\n" && exit
+sshpass -f .env scp -o StrictKeyChecking=no ./server.py "$USERNAME@$SERVER_SERVER_NAME:~" || printf "An error occured trying to transfer the server file to the ilab. Please try again\n" && exit
+sshpass -f .env scp -o StrictKeyChecking=no ./client.py "$USERNAME@$SERVER_SERVER_NAME:~" || printf "An error occured trying to transfer the client file to the ilab. Please try again\n" && exit
 
-# For Each loop that iterates over 
-for PROTOCOL in "tcp" "udp"
-do
-	for NUM_OF_CLIENTS in 1 10 100 1000
-	do
-		for PAYLOAD_SIZE in 64 512 1024 4096 8192
-		do
-			printf "Running %s server with %d clients and payload size of %d bytes\n" "$PROTOCOL" "$NUM_OF_CLIENTS" "$PAYLOAD_SIZE"
-			sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "cd ~/python-tcp-udp && python3 server.py --proto $PROTOCOL --port 60000 --log results/results.json --requests 100 --clients $NUM_OF_CLIENTS --payload-bytes $PAYLOAD_SIZE" || printf "An error occured while trying to run the server. Please try again\n" && exit
-			sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "cd ~/python-tcp-udp && python3 client.py --proto $PROTOCOL --host $SERVER_SERVER_NAME --port 60000 --log results/results.json --requests 100 --clients $NUM_OF_CLIENTS --payload-bytes $PAYLOAD_SIZE" || printf "An error occured while trying to run the client. Please try again\n" && exit
-		done
-	done
-done
+# Run the server/client runner script on the server to execute the experiments and generate the results
+
+sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" 'bash -s' < ./server_runner.sh "$USERNAME" "$SERVER_SERVER_NAME" || printf "An error occured while trying to run the server runner script. Please try again\n" && exit
+sshpass -f .env ssh "$USERNAME@$CLIENT_SERVER_NAME" 'bash -s' < ./client_runner.sh "$USERNAME" "$CLIENT_SERVER_NAME" || printf "An error occured while trying to run the client runner script. Please try again\n" && exit
+
+
+printf "Experiments are running on the server. Please wait while the results are being generated. This may take a few minutes...\n"
+sleep 300
+
+
+
