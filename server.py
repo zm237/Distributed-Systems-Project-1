@@ -160,7 +160,7 @@ def main() -> None:
     args_dict = vars(args)
 
     global TIMEOUT
-    TIMEOUT = 5 # seconds
+    TIMEOUT = 60 # seconds
 
     if args_dict['proto'] == 'tcp':
         run_tcp_server(args_dict['bind'], 

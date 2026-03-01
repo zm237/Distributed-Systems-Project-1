@@ -48,17 +48,36 @@ printf "Connecting to server %s as user %s\n" "$SERVER_SERVER_NAME" "$USERNAME"
 
 # || printf "An error occured while trying to create server/client directory. Please try again\n" && exit
 
-sshpass -f .env scp -o StrictKeyChecking=no ./server.py "$USERNAME@$SERVER_SERVER_NAME:~" || printf "An error occured trying to transfer the server file to the ilab. Please try again\n" && exit
-sshpass -f .env scp -o StrictKeyChecking=no ./client.py "$USERNAME@$SERVER_SERVER_NAME:~" || printf "An error occured trying to transfer the client file to the ilab. Please try again\n" && exit
+rm -f results/results.json
+sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "rm -f client.py server.py" || (printf "An error occured while trying to create server/client directory on the server. Please try again\n" && exit)
+
+sshpass -f .env scp -o StrictHostKeyChecking=no ./server.py "$USERNAME@$SERVER_SERVER_NAME:~" || (printf "An error occured trying to transfer the server file to the ilab. Please try again\n" && exit)
+sshpass -f .env scp -o StrictHostKeyChecking=no ./client.py "$USERNAME@$SERVER_SERVER_NAME:~" || (printf "An error occured trying to transfer the client file to the ilab. Please try again\n" && exit)
+sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "rm -f ~/results.json || touch ~/results.json" || (printf "An error occured while trying to remove the old results file from the server. Please try again\n" && exit)
 
 # Run the server/client runner script on the server to execute the experiments and generate the results
 
-sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" 'bash -s' < ./server_runner.sh "$USERNAME" "$SERVER_SERVER_NAME" || printf "An error occured while trying to run the server runner script. Please try again\n" && exit
-sshpass -f .env ssh "$USERNAME@$CLIENT_SERVER_NAME" 'bash -s' < ./client_runner.sh "$USERNAME" "$CLIENT_SERVER_NAME" || printf "An error occured while trying to run the client runner script. Please try again\n" && exit
+LOG="/common/home/$USERNAME/results.json"
+PORT=62000
 
+# Start servers in background and give them time to listen
+sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" 'bash -s' "$SERVER_SERVER_NAME" "$LOG" "$PORT" < ./server_runner.sh &
+SERVER_PID=$!
 
-printf "Experiments are running on the server. Please wait while the results are being generated. This may take a few minutes...\n"
-sleep 300
+printf "Servers starting on %s...\n" "$SERVER_SERVER_NAME"
+sleep 5
 
+# Now start clients
+sshpass -f .env ssh "$USERNAME@$CLIENT_SERVER_NAME" 'bash -s' "$SERVER_SERVER_NAME" "$LOG" "$PORT" < ./client_runner.sh || (printf "An error occured while trying to run the client runner script. Please try again\n" && exit)
 
+printf "Clients finished. Waiting for servers to complete...\n"
+wait $SERVER_PID
+
+printf "All experiments completed.\n"
+
+printf "Transferring results file from server to local machine...\n"
+
+sshpass -f .env scp -o StrictHostKeyChecking=no "$USERNAME@$SERVER_SERVER_NAME:$LOG" ./results/results.json || (printf "An error occured while trying to transfer the results file from the server. Please try again\n" && exit)
+
+printf "Creating graphs from results...\n"
 

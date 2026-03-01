@@ -46,7 +46,9 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
     time_started = time.monotonic()
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client_socket:
+        client_socket.settimeout(TIMEOUT)
         client_socket.connect((host, port))
+
 
         log_event(log, 
                   {
@@ -59,11 +61,25 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
         while num_of_accepted_messages < requests:
             
+            set_time = time.monotonic()
+
             byte_buffer = bytearray(payload_bytes)
 
             client_socket.sendall(byte_buffer)
 
-            data = recv_exact(client_socket, payload_bytes)
+            try:
+                data = recv_exact(client_socket, payload_bytes)
+            except socket.timeout:
+                print(f'Timeout occurred while receiving TCP message from server {host} on port {port}')
+                break
+
+            log_event(log, 
+                        {
+                                'event': 'latency_measured',
+                                'protocol': 'TCP',
+                                'time-taken': time.monotonic() - set_time,
+                                'payload-size': payload_bytes,
+                        })
 
             print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
@@ -76,6 +92,7 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
     time_started = time.monotonic()
 
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client_socket:
+        client_socket.settimeout(TIMEOUT)
         
         echos_received = 0
 
@@ -88,7 +105,11 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
 
             print(f'Sent UDP message to server {host} on port {port} of size {len(buffer)} bytes')
         
-            data, addr = client_socket.recvfrom(payload_bytes)
+            try:
+                data, addr = client_socket.recvfrom(payload_bytes)
+            except socket.timeout:
+                print(f'Timeout occurred while receiving UDP message from server {host} on port {port}')
+                break
 
             log_event(log, 
                         {
@@ -135,14 +156,14 @@ def run_tcp_client(host: str, port: int, log_path: str,
 
     print(f'All TCP client threads have completed their requests to server {host} on port {port}')
 
-    log_event(log_path, 
+    log_event(log, 
                   {
                         'event': 'job_completed',
                         'protocol': 'TCP',
                         'time-taken': time.monotonic() - job_start_time,
                         'num_of_clients': clients,
                         'num_of_requests': requests,
-                        'payload_bytes': payload_bytes,
+                        'payload-size': payload_bytes,
                   })
 
         
@@ -169,14 +190,14 @@ def run_udp_client(host: str, port: int, log_path: str,
 
     print(f'All UDP client threads have completed their requests to server {host} on port {port}')
 
-    log_event(log_path, 
+    log_event(log, 
                   {
                         'event': 'job_completed',
                         'protocol': 'UDP',
                         'time-taken': time.monotonic() - job_start_time,
                         'num_of_clients': clients,
                         'num_of_requests': requests,
-                        'payload_bytes': payload_bytes,
+                        'payload-size': payload_bytes,
                   })
 
 def parse_args() -> argparse.Namespace:
@@ -198,7 +219,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--payload-bytes", type=int, default=64)
     p.add_argument("--requests", type=int, default=1)
     p.add_argument("--clients", type=int, default=1)
-    p.add_argument("--log", required=True)
+    p.add_argument("--log", type=str, required=True)
     return p.parse_args()
 
 
@@ -208,7 +229,10 @@ def main() -> None:
     args_dict = vars(args)
 
     global log
-    log = open(args_dict['log'], 'w')
+    log = open(args_dict['log'], 'a')
+
+    global TIMEOUT
+    TIMEOUT = 20 # seconds
     
 
     if args_dict['proto'] == 'tcp':
