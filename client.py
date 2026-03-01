@@ -208,7 +208,7 @@ def main() -> None:
     args_dict = vars(args)
 
     global log
-    log = args_dict['log']
+    log = open(args_dict['log'], 'w')
     
 
     if args_dict['proto'] == 'tcp':
@@ -227,6 +227,8 @@ def main() -> None:
                        args_dict['requests'], 
                        args_dict['clients']
                        )
+           
+    log.close()
 
 
 if __name__ == "__main__":
