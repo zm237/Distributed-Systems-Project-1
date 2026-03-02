@@ -55,6 +55,7 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
                         'event': 'server_connection_established',
                         'protocol': 'TCP',
                         'time-taken': time.monotonic() - time_started,
+                        'payload-size': payload_bytes,
                   })
         
         num_of_accepted_messages = 0
@@ -81,7 +82,7 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
                                 'payload-size': payload_bytes,
                         })
 
-            print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
+            # print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
             num_of_accepted_messages += 1
 
@@ -103,7 +104,7 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
 
             client_socket.sendto(buffer, (host, port))
 
-            print(f'Sent UDP message to server {host} on port {port} of size {len(buffer)} bytes')
+            # print(f'Sent UDP message to server {host} on port {port} of size {len(buffer)} bytes')
         
             try:
                 data, addr = client_socket.recvfrom(payload_bytes)
@@ -127,9 +128,10 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
                         'event': 'server_connection_established',
                         'protocol': 'UDP',
                         'time-taken': time.monotonic() - time_started,
+                        'payload-size': payload_bytes,
                   })
 
-            print(f'Request {echos_received + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
+            # print(f'Request {echos_received + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
 
             echos_received += 1
 
@@ -232,7 +234,7 @@ def main() -> None:
     log = open(args_dict['log'], 'a')
 
     global TIMEOUT
-    TIMEOUT = 20 # seconds
+    TIMEOUT = 15 # seconds
     
 
     if args_dict['proto'] == 'tcp':

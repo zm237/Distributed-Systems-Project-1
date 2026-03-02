@@ -48,7 +48,7 @@ printf "Connecting to server %s as user %s\n" "$SERVER_SERVER_NAME" "$USERNAME"
 
 # || printf "An error occured while trying to create server/client directory. Please try again\n" && exit
 
-rm -f results/results.json
+rm -rf results/
 sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "rm -f client.py server.py" || (printf "An error occured while trying to create server/client directory on the server. Please try again\n" && exit)
 
 sshpass -f .env scp -o StrictHostKeyChecking=no ./server.py "$USERNAME@$SERVER_SERVER_NAME:~" || (printf "An error occured trying to transfer the server file to the ilab. Please try again\n" && exit)
@@ -58,20 +58,63 @@ sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "rm -f ~/results.json || tou
 # Run the server/client runner script on the server to execute the experiments and generate the results
 
 LOG="/common/home/$USERNAME/results.json"
-PORT=62000
+PORT=4300
 
-# Start servers in background and give them time to listen
-sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" 'bash -s' "$SERVER_SERVER_NAME" "$LOG" "$PORT" < ./server_runner.sh &
-SERVER_PID=$!
+run_experiment() {
+    local PROTO=$1
+    local NUM_OF_CLIENTS=$2
+    local PAYLOAD_SIZE=$3
+    local CURRENT_PORT=$4
+    
+    # printf "Running %s experiment: %d clients, %d bytes payload, port %d\n" "$PROTO" "$NUM_OF_CLIENTS" "$PAYLOAD_SIZE" "$CURRENT_PORT"
+    
+    # Start server in background on server machine
+    sshpass -f .env ssh "$USERNAME@$SERVER_SERVER_NAME" "python3 server.py --proto $PROTO --port $CURRENT_PORT --log $LOG --requests 100 --clients $NUM_OF_CLIENTS --payload-bytes $PAYLOAD_SIZE" &
+    SERVER_PID=$!
+    
+    # Give server time to start listening
+    sleep 2
+    
+    # Run client on client machine (this will block until complete)
+    sshpass -f .env ssh "$USERNAME@$CLIENT_SERVER_NAME" \
+        "python3 client.py --proto $PROTO --host $SERVER_SERVER_NAME --port $CURRENT_PORT --log $LOG --requests 100 --clients $NUM_OF_CLIENTS --payload-bytes $PAYLOAD_SIZE" || {
+        printf "Error running client for %s with %d clients and %d bytes\n" "$PROTO" "$NUM_OF_CLIENTS" "$PAYLOAD_SIZE"
+        kill $SERVER_PID 2>/dev/null
+        return 1
+    }
+    
+    # Wait for server to complete
+    wait $SERVER_PID
+    
+    # printf "Completed %s experiment: %d clients, %d bytes payload\n\n" "$PROTO" "$NUM_OF_CLIENTS" "$PAYLOAD_SIZE"
+}
 
-printf "Servers starting on %s...\n" "$SERVER_SERVER_NAME"
-sleep 5
+# Run TCP experiments sequentially
+printf "\nStarting TCP Experiments\n\n"
 
-# Now start clients
-sshpass -f .env ssh "$USERNAME@$CLIENT_SERVER_NAME" 'bash -s' "$SERVER_SERVER_NAME" "$LOG" "$PORT" < ./client_runner.sh || (printf "An error occured while trying to run the client runner script. Please try again\n" && exit)
+for NUM_OF_CLIENTS in 1 10 100 1000
+do
+    for PAYLOAD_SIZE in 64 512 1024 4096 8192
+    do
+        run_experiment "tcp" "$NUM_OF_CLIENTS" "$PAYLOAD_SIZE" "$PORT"
+        PORT=$((PORT + 1))
+    done
+done
 
-printf "Clients finished. Waiting for servers to complete...\n"
-wait $SERVER_PID
+printf "\nTCP Experiments Complete\n\n"
+
+# Run UDP experiments sequentially
+printf "\nStarting UDP Experiments\n\n"
+
+for NUM_OF_CLIENTS in 1 10 100 1000
+do
+    for PAYLOAD_SIZE in 64 512 1024 4096 8192
+    do
+        run_experiment "udp" "$NUM_OF_CLIENTS" "$PAYLOAD_SIZE" "$PORT"
+        PORT=$((PORT + 1))
+    done
+done
+
 
 printf "All experiments completed.\n"
 
@@ -80,4 +123,6 @@ printf "Transferring results file from server to local machine...\n"
 sshpass -f .env scp -o StrictHostKeyChecking=no "$USERNAME@$SERVER_SERVER_NAME:$LOG" ./results/results.json || (printf "An error occured while trying to transfer the results file from the server. Please try again\n" && exit)
 
 printf "Creating graphs from results...\n"
+
+python3 create_graphs.py || (printf "An error occured while trying to create graphs from the results. Please try again\n" && exit)
 

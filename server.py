@@ -56,11 +56,11 @@ def handle_tcp_client(client_socket: socket, client_info, num_of_messages: int, 
 
             data = recv_exact(client_socket, payload_bytes)
             
-            print(f'Received from client {client_info}, message: {len(data)} bytes')
+            # print(f'Received from client {client_info}, message: {len(data)} bytes')
 
             client_socket.sendall(data)
 
-            print(f'Echoed TCP message back to client {client_info} of size {len(data)} bytes')
+            # print(f'Echoed TCP message back to client {client_info} of size {len(data)} bytes')
 
             client_connection_attempts += 1
 
@@ -73,11 +73,11 @@ def handle_udp_client(server_socket: socket, data: bytes, client_info) -> None:
     
     """
 
-    print(f'Received from client {client_info}, message: {len(data)} bytes')
+    # print(f'Received from client {client_info}, message: {len(data)} bytes')
 
     server_socket.sendto(data, client_info)
 
-    print(f'Echoed UDP message back to client {client_info} of size {len(data)} bytes')
+    # print(f'Echoed UDP message back to client {client_info} of size {len(data)} bytes')
 
 
 ##### Required functions to implement. Do not change signatures. #####
@@ -93,8 +93,9 @@ def run_tcp_server(bind: str, port: int, log_path: str,
 
         print(f'The server is now ready for incoming TCP connections and is listening on port {port}\n')
 
+        accepted_clients = 0
 
-        while True:
+        while accepted_clients < clients:
             try:
                 conn, addr = server_socket.accept()
             except socket.timeout:
@@ -104,7 +105,8 @@ def run_tcp_server(bind: str, port: int, log_path: str,
                 worker = threading.Thread(target=handle_tcp_client, args=(conn, addr, requests, payload_bytes))
                 worker.start()
 
-            print(f'Handling TCP client {addr}')
+            # print(f'Handling TCP client {addr}')
+            accepted_clients += 1
 
 
 
@@ -112,22 +114,25 @@ def run_udp_server(bind: str, port: int, log_path: str,
                    payload_bytes: int, requests: int, clients: int) -> None:
     """Run the UDP server benchmark."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server_socket:
-        server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         server_socket.settimeout(TIMEOUT)
         server_socket.bind((bind, port))
         
         print(f'The server is now ready for incoming UDP connections and is listening on port {port}')
 
-        while True:
+        messages_handled = 0
+        total_messages = clients * requests # Since state is persisted
+
+        while messages_handled < total_messages:
             try:
                 data, addr = server_socket.recvfrom(payload_bytes)
             except socket.timeout:
                 print("Server is probably done accepting UDP clients, shutting down...")
                 break
 
-            print(f'Handling UDP client {addr}')
+            # print(f'Handling UDP client {addr}')
 
             handle_udp_client(server_socket, data, addr)
+            messages_handled += 1
             
 
 
@@ -178,6 +183,8 @@ def main() -> None:
                        args_dict['requests'], 
                        args_dict['clients']
                        )
+
+    print(f"{'TCP' if args_dict['proto'] == 'tcp' else 'UDP'} server is done handling clients, shutting down...")
 
 
 
