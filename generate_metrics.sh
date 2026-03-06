@@ -92,7 +92,7 @@ run_experiment() {
 # Run TCP experiments sequentially
 printf "\nStarting TCP Experiments\n\n"
 
-for NUM_OF_CLIENTS in 1 10 100 1000
+for NUM_OF_CLIENTS in 1 10 100 300
 do
     for PAYLOAD_SIZE in 64 512 1024 4096 8192
     do
@@ -106,7 +106,7 @@ printf "\nTCP Experiments Complete\n\n"
 # Run UDP experiments sequentially
 printf "\nStarting UDP Experiments\n\n"
 
-for NUM_OF_CLIENTS in 1 10 100 1000
+for NUM_OF_CLIENTS in 1 10 100 300
 do
     for PAYLOAD_SIZE in 64 512 1024 4096 8192
     do
@@ -119,6 +119,8 @@ done
 printf "All experiments completed.\n"
 
 printf "Transferring results file from server to local machine...\n"
+
+mkdir results
 
 sshpass -f .env scp -o StrictHostKeyChecking=no "$USERNAME@$SERVER_SERVER_NAME:$LOG" ./results/results.json || (printf "An error occured while trying to transfer the results file from the server. Please try again\n" && exit)
 

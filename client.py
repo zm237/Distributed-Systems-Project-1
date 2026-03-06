@@ -41,22 +41,13 @@ def recv_exact(socket: socket, payload_size: int) -> bytearray:
 
 
 def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
-                                 requests: int) -> None:
+                                 requests: int, clients: int = 1) -> None:
 
     time_started = time.monotonic()
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client_socket:
         client_socket.settimeout(TIMEOUT)
         client_socket.connect((host, port))
-
-
-        log_event(log, 
-                  {
-                        'event': 'server_connection_established',
-                        'protocol': 'TCP',
-                        'time-taken': time.monotonic() - time_started,
-                        'payload-size': payload_bytes,
-                  })
         
         num_of_accepted_messages = 0
 
@@ -74,12 +65,23 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
                 print(f'Timeout occurred while receiving TCP message from server {host} on port {port}')
                 break
 
+            if num_of_accepted_messages == 0:
+
+                log_event(log, 
+                  {
+                        'event': 'server_connection_established',
+                        'protocol': 'TCP',
+                        'time-taken': time.monotonic() - time_started,
+                        'payload-size': payload_bytes,
+                  })
+
             log_event(log, 
                         {
                                 'event': 'latency_measured',
                                 'protocol': 'TCP',
                                 'time-taken': time.monotonic() - set_time,
                                 'payload-size': payload_bytes,
+                                'num_of_clients': clients
                         })
 
             # print(f'Request {num_of_accepted_messages + 1}/{requests} from {host} on port {port}, received echoed data of size {len(data)} bytes')
@@ -88,7 +90,7 @@ def handle_tcp_server_connection(host: str, port: int, payload_bytes: int,
 
 
 def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
-                                 requests: int) -> None:
+                                 requests: int, clients: int = 1) -> None:
     
     time_started = time.monotonic()
 
@@ -118,6 +120,7 @@ def handle_udp_server_connection(host: str, port: int, payload_bytes: int,
                                 'protocol': 'UDP',
                                 'time-taken': time.monotonic() - send_time,
                                 'payload-size': payload_bytes,
+                                'num_of_clients': clients
                         })
 
             # Similar metric to three-way handshake
@@ -143,7 +146,7 @@ def run_tcp_client(host: str, port: int, log_path: str,
     workers = []
 
     for i in range(clients):
-        worker = threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests))
+        worker = threading.Thread(target=handle_tcp_server_connection, args=(host, port, payload_bytes, requests, clients))
         workers.append(worker)
     
     job_start_time = time.monotonic()
@@ -177,7 +180,7 @@ def run_udp_client(host: str, port: int, log_path: str,
     workers = []
 
     for _ in range(clients):
-        worker = threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests))
+        worker = threading.Thread(target=handle_udp_server_connection, args=(host, port, payload_bytes, requests, clients))
         workers.append(worker)
 
     job_start_time = time.monotonic()
